@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Black White</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool shown to the shop owner, newspaper-graphics calm
+   IDEA the shop's monthly statement (extrato): money in by source, money out by who receives it, what is left
+   PICTURE a horizontal waterfall of one month, redrawn for each sales level
+   COLOUR Black White's charcoal band and ivory paper; four validated stream colours; costs in warm grey; result in ink
+   TYPE Cormorant Garamond for the title (the shop's lettering) + Manrope for everything else
+   LAYOUT laptop: charcoal band with title and levels, then waterfall 2/3 beside the key figures 1/3; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f3efe7,#0d0c0b);--card:light-dark(#fbf8f2,#1c1916);--ink:light-dark(#181411,#f3efe7);--ink2:light-dark(#5e554c,#b3a99c);--rule:light-dark(#ddd3c5,#3a332c);--c1:light-dark(#2f6fa3,#4f8fd0);--c2:light-dark(#c27b2e,#d08a3c);--c3:light-dark(#8a4fa0,#b06cb0);--c4:light-dark(#3d8a5a,#3fa874);--out:light-dark(#a0968a,#7d746a);--res:light-dark(#181411,#f3efe7);--sub:light-dark(#6f665c,#9f968a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.top{background:#0d0c0b;color:#f3efe7}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(34px,5vw,52px)/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0;color:#d8cfc2;max-width:62ch}
+.find{font-size:clamp(19px,2.2vw,24px);font-weight:600;margin:22px 0 14px;text-wrap:balance}
+.levels{display:flex;flex-wrap:wrap;gap:8px}
+.levels button{font:600 16px Manrope,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #6b5d4e;background:transparent;color:#f3efe7;cursor:pointer}
+.levels button:hover{border-color:#caa783}
+.levels button[aria-pressed=true]{background:#caa783;border-color:#caa783;color:#0d0c0b}
+button:focus-visible,input:focus-visible{outline:3px solid #caa783;outline-offset:2px}
+.qty{color:#b3a99c;font-size:14px;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:clamp(16px,2.4vw,26px)}
+h2{font-size:20px;line-height:1.25;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 16px}
+.wf{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}
+.row:first-child{border-top:0}
+.row b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.row small{display:block;color:var(--ink2);font-size:13px;line-height:1.35}
+.row.total b{font-size:16px}
+.track{position:relative;height:22px}
+.zero{position:absolute;top:-6px;bottom:-6px;width:1px;background:var(--ink2)}
+.bar{position:absolute;top:3px;height:16px;border-radius:4px;min-width:2px}
+.bar.zero-v{min-width:0}
+.val{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.val.neg{color:var(--ink2)}
+.figs{display:grid;gap:12px;align-content:start}
+.fig{padding:14px 16px}
+.fig span{display:block;color:var(--ink2);font-size:14px}
+.fig strong{display:block;font-size:clamp(26px,3vw,34px);line-height:1.15;font-weight:700}
+.fig.hero strong{font-size:clamp(40px,5vw,56px)}
+.fig em{display:block;font-style:normal;color:var(--ink2);font-size:13px}
+.cols{display:flex;gap:10px;height:230px;align-items:stretch}
+.col{flex:1;display:grid;grid-template-rows:1fr auto;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font:inherit}
+.plot{position:relative}
+.cbar{position:absolute;left:22%;right:22%;background:var(--out);border-radius:4px 4px 0 0}
+.cbar.down{border-radius:0 0 4px 4px}
+.col[aria-pressed=true] .cbar{background:var(--res)}
+.clab{position:absolute;left:0;right:0;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cname{font-size:13px;padding-top:8px;border-top:1px solid var(--ink2);text-align:center}
+.col[aria-pressed=true] .cname{font-weight:700}
+.seg{display:flex;gap:2px;height:28px;margin:6px 0 12px}
+.seg div{border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:13px;font-weight:700;overflow:visible;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:0;padding:0;list-style:none}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--ink2)}
+.sel{background:color-mix(in srgb,var(--c2) 12%,transparent)}
+tr.strong td{font-weight:700}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
+fieldset{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:0}
+legend{font-weight:700;padding:0 4px}
+label{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+input{font:16px Manrope,sans-serif;width:100%;padding:8px;border:1px solid var(--ink2);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.ghost{font:600 15px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink2);background:transparent;color:var(--ink);cursor:pointer}
+.note{color:var(--ink2);font-size:13px;margin:12px 0 0}
+.cortes{margin-top:16px;padding:12px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--bg)}
+.cortes label{grid-template-columns:minmax(0,1fr) 7.5em}
+.ctitle{margin:0;font-weight:700;font-size:15px}
+.ctitle span{display:block;font-weight:400;font-size:13px;color:var(--ink2)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:6px;opacity:0;transition:opacity .12s;max-width:240px;z-index:5}
+@media(min-width:901px){.figs{grid-auto-rows:1fr}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(auto-fit,minmax(11em,1fr))}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t";row-gap:4px}.row>div:first-child{grid-area:l}.track{grid-area:t}.val{grid-area:v}.cols{height:200px;gap:4px}.clab{font-size:12px}table{font-size:13px}th,td{padding:6px 5px}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Quanto entra, quanto sai e quanto sobra</h1>
+  <p class="lead">Um mês da Black White com o site, o agendamento, os cursos e a loja funcionando. Escolha um nível de vendas para ver para onde vai cada real.</p>
+  <p class="find" id="find"></p>
+  <div class="levels" id="levels" role="group" aria-label="Nível de vendas"></div>
+  <p class="qty" id="qty"></p>
+</div></header>
+
+<main class="band"><div class="wrap" style="display:grid;gap:20px">
+  <div class="grid">
+    <section class="card" id="extrato" aria-labelledby="t-wf">
+      <h2 id="t-wf">O extrato do mês</h2>
+      <p class="sub">O que entra com cursos e loja, o que sai e para quem, e o que sobra. Os cortes ficam fora desta conta e aparecem mais abaixo.</p>
+      <div class="wf" id="wf"></div>
+    </section>
+    <aside class="figs" id="figs" aria-label="Números do mês"></aside>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="niveis" aria-labelledby="t-lv">
+      <h2 id="t-lv">O que sobra em cada nível</h2>
+      <p class="sub">Por mês, depois de pagar tudo. Toque num nível para ver o extrato dele.</p>
+      <div class="cols" id="cols"></div>
+    </section>
+    <section class="card" id="mes" aria-labelledby="t-mes">
+      <h2 id="t-mes">O mês inteiro da barbearia</h2>
+      <p class="sub" id="mes-sub"></p>
+      <div class="seg" id="seg" role="img"></div>
+      <ul class="legend" id="leg"></ul>
+      <div class="cortes" id="cortes-in">
+        <p class="ctitle">Cortes no mês <span id="c-hint">números de exemplo: troque pelos reais</span></p>
+        <label for="m-cortes">Atendimentos por mês<input id="m-cortes" type="number" min="0" step="1" inputmode="numeric" data-m="cortes"></label>
+        <label for="m-ticket">Valor médio do atendimento<input id="m-ticket" type="number" min="0" step="any" inputmode="decimal" data-m="ticket"></label>
+        <label for="m-total">Ou o faturamento do mês<input id="m-total" type="number" min="0" step="any" inputmode="decimal" data-m="total"></label>
+      </div>
+      <p class="note" id="mes-note"></p>
+    </section>
+  </div>
+
+  <section class="card" id="tabela" aria-labelledby="t-tb">
+    <h2 id="t-tb">Todos os níveis lado a lado</h2>
+    <p class="sub">Valores por mês, em reais.</p>
+    <div class="scroll"><table id="tb"></table></div>
+  </section>
+
+  <section class="card" id="premissas" aria-labelledby="t-pr">
+    <h2 id="t-pr">Os números usados</h2>
+    <p class="sub">Os preços dos cursos, os cortes e as vendas são exemplos para começar a conversa. Troque pelos números reais e tudo acima se refaz.</p>
+    <div class="inputs" id="inputs"></div>
+    <div class="actions"><button class="ghost" id="reset" type="button">Voltar aos números de exemplo</button><span class="note" style="margin:0">Valores em reais por mês, salvo onde diz %.</span></div>
+  </section>
+</div></main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+{
+const DEF_P={cortes:300,ticket:75,pIni:197,pInt:297,pAv:397,pPres:800,matPres:80,ticketLoja:85,custoProd:55,emb:3,pix:50,taxaPix:0.99,taxaCartao:4.98,imposto:6,mensal:1000,pctCursos:10,pctLoja:5,base:280,video:3,email:120,emailMin:50,montagem:6000};
+const DEF_L=[
+ {nome:'Começo',ini:2,int:1,av:0,pres:0,ped:5},
+ {nome:'Crescendo',ini:4,int:2,av:1,pres:0,ped:12},
+ {nome:'Médio',ini:8,int:4,av:2,pres:4,ped:25},
+ {nome:'Forte',ini:15,int:8,av:4,pres:6,ped:50},
+ {nome:'Avançado',ini:30,int:15,av:8,pres:12,ped:100}];
+const KEY='bw-simulador-v1';
+let st={p:{...DEF_P},L:DEF_L.map(x=>({...x})),sel:1};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p&&s.L){st={p:{...DEF_P,...s.p},L:s.L,sel:s.sel??1}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const R=v=>brl.format(Math.round(v)).replace(/ /g,' ');
+const num=v=>new Intl.NumberFormat('pt-BR').format(v);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+function calc(l){const p=st.p;const online=l.ini+l.int+l.av,vOn=l.ini*p.pIni+l.int*p.pInt+l.av*p.pAv,vPres=l.pres*p.pPres,vLoja=l.ped*p.ticketLoja,vendas=vOn+vPres+vLoja;
+ const rate=(p.pix*p.taxaPix+(100-p.pix)*p.taxaCartao)/10000,tC=(vOn+vPres)*rate,tL=vLoja*rate,taxas=tC+tL,imp=vendas*p.imposto/100;
+ const prod=vLoja*p.custoProd/100+l.ped*p.emb+l.pres*p.matPres,pct=(vOn+vPres-tC)*p.pctCursos/100+(vLoja-tL)*p.pctLoja/100;
+ const est=p.base+online*p.video+(online>=p.emailMin?p.email:0),sobra=vendas-taxas-imp-prod-pct-p.mensal-est,cortes=p.cortes*p.ticket;
+ return {online,vOn,vPres,vLoja,vendas,taxas,imp,prod,pct,mensal:p.mensal,est,sobra,equipe:p.mensal+pct,cortes,payback:sobra>0?Math.ceil(p.montagem/sobra):null}}
+
+function levels(){$('levels').innerHTML=st.L.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===st.sel}">${esc(l.nome)}</button>`).join('')}
+
+function head(c,l){const p=st.p;const cursos=l.ini+l.int+l.av;
+ $('find').textContent=c.sobra>=0?`No nível ${l.nome}, sobram ${R(c.sobra)} por mês para a barbearia${c.payback?`, e a montagem se paga em ${c.payback} ${c.payback===1?'mês':'meses'}`:''}.`:`No nível ${l.nome}, faltam ${R(-c.sobra)} por mês para fechar a conta: a barbearia paga para manter a estrutura.`;
+ $('qty').textContent=`${num(cursos)} ${cursos===1?'curso online':'cursos online'}, ${num(l.pres)} ${l.pres===1?'aluno':'alunos'} em turma presencial e ${num(l.ped)} ${l.ped===1?'pedido':'pedidos'} na loja por mês.${st.sel<=1?' Com o Instagram de hoje, este é o nível realista dos primeiros meses.':' Chegar aqui depende do trabalho do Arthur e de anúncios.'}`}
+
+function waterfall(c,l){const p=st.p;
+ const rows=[
+  ['in','Cursos online',`${l.ini} iniciante, ${l.int} intermediário e ${l.av} avançado`,c.vOn,'var(--c2)'],
+  ['in','Turmas presenciais',`${l.pres} ${l.pres===1?'aluno':'alunos'} a ${R(p.pPres)}`,c.vPres,'var(--c3)'],
+  ['in','Loja',`${l.ped} pedidos de ${R(p.ticketLoja)} em média`,c.vLoja,'var(--c4)'],
+  ['tot','Vendido no mês','Tudo o que entrou com cursos e loja',c.vendas,'var(--sub)'],
+  ['out','Taxas do pagamento',`Mercado Pago: ${p.pix}% no Pix (${String(p.taxaPix).replace('.',',')}%) e o resto no cartão (${String(p.taxaCartao).replace('.',',')}%)`,c.taxas],
+  ['out','Impostos',`${p.imposto}% das vendas, estimativa a confirmar com o contador`,c.imp],
+  ['out','Produtos e material',`Custo dos produtos (${p.custoProd}% do preço), embalagem e material das turmas`,c.prod],
+  ['out','Pedro e Caique: porcentagem',`${p.pctCursos}% dos cursos e ${p.pctLoja}% da loja, já descontada a taxa`,c.pct],
+  ['out','Pedro e Caique: mensalidade','Manter tudo no ar, atualizar, corrigir e dar suporte',c.mensal],
+  ['out','Estrutura','Hospedagem, banco de dados, domínio, vídeo das aulas e e-mails',c.est],
+  ['tot','Sobra para a barbearia','O que fica depois de pagar tudo',c.sobra,'var(--res)']];
+ let run=0;const pts=[0];rows.forEach(r=>{if(r[0]==='in')run+=r[3];else if(r[0]==='out')run-=r[3];pts.push(run)});
+ const lo=Math.min(0,...pts),hi=Math.max(...pts,1),span=hi-lo,x=v=>(v-lo)/span*100;
+ run=0;$('wf').innerHTML=rows.map(r=>{let a,b,sign='';
+  if(r[0]==='in'){a=run;b=run+r[3];run=b;sign='+ '}else if(r[0]==='out'){a=run-r[3];b=run;run=a;sign='− '}else{a=Math.min(0,r[3]);b=Math.max(0,r[3])}
+  const color=r[0]==='out'?'var(--out)':r[4];const v=r[0]==='tot'?(r[3]<0?'− '+R(-r[3]):R(r[3])):sign+R(r[3]);
+  const share=c.vendas>0?Math.round(Math.abs(r[3])/c.vendas*100):0;
+  return `<div class="row${r[0]==='tot'?' total':''}"><div><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div><div class="track">${lo<0?`<span class="zero" style="left:${x(0)}%"></span>`:''}<span class="bar${r[3]===0?' zero-v':''}" tabindex="0" data-tip="${esc(r[1])}: ${esc(v)}${r[0]!=='tot'||r[3]!==c.vendas?` (${share}% do vendido)`:''}" style="left:${x(a)}%;width:${Math.max(x(b)-x(a),0)}%;background:${color}"></span></div><div class="val${r[0]==='out'?' neg':''}">${esc(v)}</div></div>`}).join('')}
+
+function figs(c){$('figs').innerHTML=[
+ ['hero',c.sobra>=0?'Sobra para a barbearia':'Falta para fechar a conta',R(Math.abs(c.sobra)),'por mês, cursos e loja'],
+ ['','Vendido no mês',R(c.vendas),'cursos online, turmas e loja'],
+ ['','Pedro e Caique recebem',R(c.equipe),`${R(c.equipe/2)} para cada um`],
+ ['','Estrutura',R(c.est),'paga direto às empresas, no cartão da barbearia'],
+ ['','Montagem de '+R(st.p.montagem),c.payback?`${c.payback} ${c.payback===1?'mês':'meses'}`:'não se paga',c.payback?'para se pagar com a sobra':'neste nível de vendas']
+ ].map(f=>`<div class="card fig ${f[0]}"><span>${esc(f[1])}</span><strong>${esc(f[2])}</strong><em>${esc(f[3])}</em></div>`).join('')}
+
+function cols(all){const vals=all.map(c=>c.sobra),hi=Math.max(...vals,0),lo=Math.min(...vals,0),span=(hi-lo)||1;
+ const top=18,bot=18;
+ $('cols').innerHTML=all.map((c,i)=>{const v=c.sobra,h=Math.abs(v)/span*100,z=hi/span*100;
+  const pos=v>=0?`bottom:${100-z}%;height:${h}%`:`top:${z}%;height:${h}%`;
+  const lab=v>=0?`bottom:calc(${100-z+h}% + 2px)`:`top:calc(${z+h}% + 2px)`;
+  return `<button type="button" class="col" data-i="${i}" aria-pressed="${i===st.sel}" aria-label="${esc(st.L[i].nome)}: ${esc(R(v))}"><div class="plot" style="margin:${top}px 0 ${bot}px"><span class="cbar${v<0?' down':''}" style="${pos}" data-tip="${esc(st.L[i].nome)}: ${v>=0?'sobram':'faltam'} ${esc(R(Math.abs(v)))}"></span><span class="clab" style="${lab}">${esc((v<0?'−':'')+R(Math.abs(v)).replace('R$ ',''))}</span></div><span class="cname">${esc(st.L[i].nome)}</span></button>`}).join('')}
+
+function lum(hex){const m=hex.match(/\w\w/g).map(h=>parseInt(h,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*m[0]+.7152*m[1]+.0722*m[2]}
+function month(c){const parts=[['Cortes',c.cortes,'--c1'],['Cursos online',c.vOn,'--c2'],['Turmas presenciais',c.vPres,'--c3'],['Loja',c.vLoja,'--c4']];
+ const tot=parts.reduce((s,x)=>s+x[1],0)||1,cs=getComputedStyle(document.documentElement);
+ $('mes-sub').textContent=`Faturamento de ${R(tot)} no mês: ${Math.round(c.cortes/tot*100)}% ainda vem dos cortes.`;
+ $('seg').setAttribute('aria-label',parts.map(x=>`${x[0]} ${R(x[1])}`).join(', '));
+ $('seg').innerHTML=parts.filter(x=>x[1]>0).map(x=>{const sh=x[1]/tot*100,col=cs.getPropertyValue(x[2]).trim();let ink='#fff';try{const probe=document.createElement('span');probe.style.color=col;document.body.appendChild(probe);const rgb=getComputedStyle(probe).color.match(/\d+/g).map(Number);probe.remove();const hx=rgb.slice(0,3).map(n=>n.toString(16).padStart(2,'0')).join('');ink=lum(hx)>.3?'#181411':'#fff'}catch(e){}
+  return `<div style="flex:${sh} 1 0;background:var(${x[2]});color:${ink}" data-tip="${esc(x[0])}: ${esc(R(x[1]))} (${Math.round(sh)}%)">${sh>=9?Math.round(sh)+'%':''}</div>`}).join('');
+ $('leg').innerHTML=parts.map(x=>`<li><i style="background:var(${x[2]})"></i>${esc(x[0])} <b>${esc(R(x[1]))}</b></li>`).join('');
+ const fixo=c.equipe+c.est;$('mes-note').textContent=`Equipe e estrutura somam ${R(fixo)} no mês, ${Math.round(fixo/tot*100)}% do faturamento. O valor dos cortes é o que entra, antes dos custos da barbearia.`;
+ const fill=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el)el.value=Math.round(v*100)/100};fill('m-cortes',st.p.cortes);fill('m-ticket',st.p.ticket);fill('m-total',st.p.cortes*st.p.ticket);$('c-hint').textContent=st.p.cortes===DEF_P.cortes&&st.p.ticket===DEF_P.ticket?'números de exemplo: troque pelos reais':'números informados por vocês'}
+
+function table(all){const lines=[['Vendido no mês','vendas'],['Taxas do pagamento','taxas'],['Impostos','imp'],['Produtos e material','prod'],['Pedro e Caique: porcentagem','pct'],['Pedro e Caique: mensalidade','mensal'],['Estrutura','est'],['Sobra para a barbearia','sobra',1],['Pedro e Caique recebem','equipe'],['Cortes','cortes']];
+ $('tb').innerHTML=`<thead><tr><th>Por mês</th>${st.L.map((l,i)=>`<th class="${i===st.sel?'sel':''}">${esc(l.nome)}</th>`).join('')}</tr></thead><tbody>${lines.map(r=>`<tr class="${r[2]?'strong':''}"><td>${r[0]}</td>${all.map((c,i)=>`<td class="${i===st.sel?'sel':''}">${esc((c[r[1]]<0?'−':'')+R(Math.abs(c[r[1]])).replace('R$ ',''))}</td>`).join('')}</tr>`).join('')}<tr><td>Montagem se paga em</td>${all.map((c,i)=>`<td class="${i===st.sel?'sel':''}">${c.payback?c.payback+(c.payback===1?' mês':' meses'):'não se paga'}</td>`).join('')}</tr></tbody>`}
+
+const GROUPS=[
+ ['Cortes',[['cortes','Atendimentos por mês'],['ticket','Valor médio do corte']]],
+ ['Cursos',[['pIni','Curso iniciante'],['pInt','Curso intermediário'],['pAv','Curso avançado'],['pPres','Turma presencial, por aluno'],['matPres','Material por aluno']]],
+ ['Loja',[['ticketLoja','Valor médio do pedido'],['custoProd','Custo dos produtos (%)'],['emb','Embalagem por pedido']]],
+ ['Pagamento e impostos',[['pix','Vendas no Pix (%)'],['taxaPix','Taxa do Pix (%)'],['taxaCartao','Taxa do cartão (%)'],['imposto','Impostos (%)']]],
+ ['Pedro e Caique',[['montagem','Montagem (uma vez)'],['mensal','Mensalidade'],['pctCursos','Porcentagem dos cursos (%)'],['pctLoja','Porcentagem da loja (%)']]],
+ ['Estrutura',[['base','Hospedagem, banco e domínio'],['video','Vídeo, por aluno online'],['email','E-mail pago'],['emailMin','E-mail pago a partir de (alunos)']]]];
+function inputs(){const l=st.L[st.sel];
+ const q=[['ini','Cursos iniciante vendidos'],['int','Cursos intermediário vendidos'],['av','Cursos avançado vendidos'],['pres','Alunos nas turmas'],['ped','Pedidos na loja']];
+ $('inputs').innerHTML=`<fieldset><legend>Vendas do nível ${esc(l.nome)}</legend>${q.map(x=>`<label for="q-${x[0]}">${x[1]}<input id="q-${x[0]}" type="number" min="0" step="1" inputmode="numeric" data-q="${x[0]}" value="${l[x[0]]}"></label>`).join('')}</fieldset>`+
+ GROUPS.map(g=>`<fieldset><legend>${g[0]}</legend>${g[1].map(x=>`<label for="p-${x[0]}">${x[1]}<input id="p-${x[0]}" type="number" min="0" step="any" inputmode="decimal" data-k="${x[0]}" value="${st.p[x[0]]}"></label>`).join('')}</fieldset>`).join('')}
+
+function render(full){const all=st.L.map(calc),c=all[st.sel],l=st.L[st.sel];
+ levels();head(c,l);waterfall(c,l);figs(c);cols(all);month(c);table(all);if(full)inputs()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&(b.closest('#levels')||b.closest('#cols'))){st.sel=+b.dataset.i;save();render(true)}});
+$('inputs').addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v)||v<0)return;
+ if(t.dataset.q)st.L[st.sel][t.dataset.q]=Math.round(v);else if(t.dataset.k)st.p[t.dataset.k]=v;save();render(false)});
+$('cortes-in').addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v)||v<0)return;const p=st.p;
+ if(t.dataset.m==='cortes')p.cortes=Math.round(v);else if(t.dataset.m==='ticket')p.ticket=v;else if(t.dataset.m==='total'){if(!p.cortes)p.cortes=1;p.ticket=v/p.cortes}
+ save();render(true)});
+$('reset').addEventListener('click',()=>{st={p:{...DEF_P},L:DEF_L.map(x=>({...x})),sel:st.sel};save();render(true)});
+const tip=$('tip');
+const show=(el,x,y)=>{tip.textContent=el.dataset.tip;tip.style.opacity=1;const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,Math.max(8,x+12))+'px';tip.style.top=(y-40)+'px'};
+document.addEventListener('pointermove',e=>{const el=e.target.closest('[data-tip]');if(el)show(el,e.clientX,e.clientY);else tip.style.opacity=0});
+document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();show(el,r.left,r.top)}});
+document.addEventListener('focusout',()=>{tip.style.opacity=0});
+new MutationObserver(()=>render(false)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+render(true);
+}
+</script>
+</body>
+</html>
